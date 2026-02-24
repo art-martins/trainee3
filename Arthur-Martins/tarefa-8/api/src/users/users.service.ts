@@ -7,10 +7,10 @@ import { UpdateUserDto } from './dto/update-user.dto';
 export class UsersService {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  create(dto: CreateUserDto) {
+  async create(dto: CreateUserDto) {
     const db = this.databaseService.getConnection();
 
-    return new Promise((resolve, reject) => {
+    const result = await new Promise((resolve, reject) => {
       db.run(
         'INSERT INTO users (name, email) VALUES (?, ?)',
         [dto.name, dto.email],
@@ -20,56 +20,66 @@ export class UsersService {
         },
       );
     });
+
+    return result;
   }
 
-  findAll() {
+  async findAll() {
     const db = this.databaseService.getConnection();
 
-    return new Promise((resolve, reject) => {
+    const users = await new Promise((resolve, reject) => {
       db.all('SELECT * FROM users', [], (err, rows) => {
         if (err) return reject(err);
         resolve(rows);
       });
     });
+
+    return users;
   }
 
-  findOne(id: number) {
+  async findOne(id: number) {
     const db = this.databaseService.getConnection();
 
-    return new Promise((resolve, reject) => {
+    const user = await new Promise((resolve, reject) => {
       db.get('SELECT * FROM users WHERE id = ?', [id], (err, row) => {
         if (err) return reject(err);
         resolve(row);
       });
     });
+
+    return user;
   }
 
-  update(id: number, dto: UpdateUserDto) {
-  const db = this.databaseService.getConnection();
-
-  return new Promise((resolve, reject) => {
-    db.run(
-      `UPDATE users 
-       SET name = COALESCE(?, name),
-           email = COALESCE(?, email)
-       WHERE id = ?`,
-      [dto.name ?? null, dto.email ?? null, id],
-      function (err) {
-        if (err) return reject(err);
-        resolve({ message: 'User updated successfully' });
-      },
-    );
-  });
-}
-
-  remove(id: number) {
+  async update(id: number, dto: UpdateUserDto) {
     const db = this.databaseService.getConnection();
 
-    return new Promise((resolve, reject) => {
+    await new Promise((resolve, reject) => {
+      db.run(
+        `UPDATE users 
+         SET name = COALESCE(?, name),
+             email = COALESCE(?, email)
+         WHERE id = ?`,
+        [dto.name ?? null, dto.email ?? null, id],
+        function (err) {
+          if (err) return reject(err);
+          resolve(true);
+        },
+      );
+    });
+
+    return { message: 'User updated successfully' };
+  }
+
+  async remove(id: number) {
+    const db = this.databaseService.getConnection();
+
+    await new Promise((resolve, reject) => {
       db.run('DELETE FROM users WHERE id = ?', [id], function (err) {
         if (err) return reject(err);
-        resolve({ message: 'User deleted successfully' });
+        resolve(true);
       });
     });
+
+    return { message: 'User deleted successfully' };
   }
 }
